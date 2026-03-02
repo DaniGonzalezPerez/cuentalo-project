@@ -1,0 +1,35 @@
+# Environment
+.env
+
+# Claude Code (contains API keys and local config)
+.claude/
+.claude-code/
+CLAUDE.md.backup.*
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node (project tooling)
+node_modules/

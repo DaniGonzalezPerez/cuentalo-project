@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cuadralo - Panel de Gestion</title>
+<style>
+  :root {
+    --primary: #1565C0;
+    --primary-light: #E3F2FD;
+    --primary-dark: #0D47A1;
+    --accent: #FF6F00;
+    --success: #2E7D32;
+    --warning: #F9A825;
+    --danger: #C62828;
+    --bg: #F5F7FA;
+    --card: #FFFFFF;
+    --text: #1A1A2E;
+    --text-secondary: #6B7280;
+    --border: #E5E7EB;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+    --shadow-lg: 0 10px 15px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow-md);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { opacity: 0.7; font-weight: 400; font-size: 14px; margin-left: 8px; }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .user-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.15); padding: 6px 14px;
+    border-radius: 20px; font-size: 14px;
+  }
+  .user-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); display: flex; align-items: center;
+    justify-content: center; font-weight: 700; font-size: 12px;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #4CAF50; }
+
+  /* ── Stats ── */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding: 20px 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .stat-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 14px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .stat-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .stat-icon.blue { background: #E3F2FD; }
+  .stat-icon.green { background: #E8F5E9; }
+  .stat-icon.red { background: #FFEBEE; }
+  .stat-icon.amber { background: #FFF8E1; }
+  .stat-value { font-size: 24px; font-weight: 700; line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+  /* ── Navigation tabs ── */
+  .tab-nav {
+    display: flex;
+    gap: 4px;
+    padding: 0 24px;
+    max-width: 1200px;
+    margin: 0 auto 16px;
+    border-bottom: 2px solid var(--border);
+  }
+  .tab-btn {
+    padding: 10px 20px;
+    border: none;
+    background: none;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .tab-btn:hover { color: var(--primary); }
+  .tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    font-weight: 600;
+  }
+
+  /* ── Main content ── */
+  .main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px 24px;
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── Date navigation ── */
+  .date-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .date-nav-center {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .date-label {
+    font-size: 20px; font-weight: 700;
+    min-width: 260px; text-align: center;
+  }
+  .nav-arrow {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--card);
+    cursor: pointer; display: flex; align-items: center;
+    justify-content: center; font-size: 18px; color: var(--text);
+    transition: all 0.15s;
+  }
+  .nav-arrow:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+  .btn-today {
+    padding: 6px 16px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--card);
+    font-size: 13px; cursor: pointer; color: var(--text-secondary);
+    transition: all 0.15s;
+  }
+  .btn-today:hover { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+  .btn-new-appt {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 20px; border-radius: var(--radius-sm);
+    border: none; background: var(--primary); color: white;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: all 0.15s;
+  }
+  .btn-new-appt:hover { background: var(--primary-dark); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+
+  /* ── Timeline ── */
+  .timeline {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .timeline-row {
+    display: grid;
+    grid-template-columns: 70px 1fr;
+    min-height: 70px;
+    border-bottom: 1px solid #F3F4F6;
+    position: relative;
+  }
+  .timeline-row:last-child { border-bottom: none; }
+  .timeline-time {
+    padding: 12px 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-align: right;
+    border-right: 2px solid #F3F4F6;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding-right: 12px;
+  }
+  .timeline-slot {
+    padding: 6px 12px;
+    position: relative;
+    min-height: 70px;
+  }
+
+  /* ── Appointment block ── */
+  .appt-block {
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    margin: 2px 0;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .appt-block:hover { transform: scale(1.01); box-shadow: var(--shadow-md); }
+  .appt-block.confirmed {
+    background: linear-gradient(135deg, #E3F2FD, #BBDEFB);
+    border-left: 4px solid #1565C0;
+  }
+  .appt-block.pending {
+    background: linear-gradient(135deg, #FFF8E1, #FFECB3);
+    border-left: 4px solid #F9A825;
+  }
+  .appt-block.completed {
+    background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+    border-left: 4px solid #2E7D32;
+  }
+  .appt-block.cancelled {
+    background: linear-gradient(135deg, #FFEBEE, #FFCDD2);
+    border-left: 4px solid #C62828;
+    opacity: 0.7;
+  }
+  .appt-service {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+  .appt-details {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .appt-detail-item { display: flex; align-items: center; gap: 4px; }
+  .appt-time-range { font-weight: 600; color: var(--text); font-size: 12px; }
+  .appt-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-confirmed { background: rgba(21,101,192,0.15); color: #1565C0; }
+  .badge-pending { background: rgba(249,168,37,0.2); color: #E65100; }
+  .badge-completed { background: rgba(46,125,50,0.15); color: #2E7D32; }
+  .badge-cancelled { background: rgba(198,40,40,0.15); color: #C62828; }
+
+  .appt-source {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 11px; color: var(--text-secondary);
+  }
+
+  .empty-slot {
+    display: flex; align-items: center; justify-content: center;
+    height: 100%; color: #D1D5DB; font-size: 13px;
+  }
+
+  /* ── Services tab ── */
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .service-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--primary);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .service-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .service-name { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .service-meta { display: flex; gap: 16px; font-size: 13px; color: var(--text-secondary); }
+  .service-meta-item { display: flex; align-items: center; gap: 4px; }
+  .service-status { margin-top: 10px; }
+  .service-active { color: var(--success); font-size: 12px; font-weight: 600; }
+
+  /* ── Schedule tab ── */
+  .schedule-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .schedule-day {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .schedule-day-name { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+  .schedule-day-hours { font-size: 13px; color: var(--text-secondary); }
+  .schedule-day.closed { opacity: 0.5; }
+  .schedule-day.closed .schedule-day-hours { color: var(--danger); }
+
+  /* ── Loading ── */
+  .loading {
+    display: flex; align-items: center; justify-content: center;
+    padding: 60px; color: var(--text-secondary);
+  }
+  .spinner {
+    width: 32px; height: 32px; border: 3px solid var(--border);
+    border-top-color: var(--primary); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin-right: 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Error ── */
+  .error-msg {
+    background: #FFEBEE; color: var(--danger); padding: 16px;
+    border-radius: var(--radius-sm); text-align: center; margin: 20px 0;
+  }
+
+  /* ── Empty state ── */
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--text-secondary);
+  }
+  .empty-state-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+  .empty-state-text { font-size: 16px; }
+
+  /* ── Current time indicator ── */
+  .current-time-line {
+    position: absolute;
+    left: 70px; right: 0;
+    height: 2px;
+    background: var(--danger);
+    z-index: 10;
+    pointer-events: none;
+  }
+  .current-time-line::before {
+    content: '';
+    position: absolute;
+    left: -5px; top: -4px;
+    width: 10px; height: 10px;
+    background: var(--danger);
+    border-radius: 50%;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 12px 16px; }
+    .date-nav { flex-wrap: wrap; gap: 12px; }
+    .main { padding: 0 16px 16px; }
+    .services-grid { grid-template-columns: 1fr; }
+    .schedule-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ── Settings tab ── */
+  .settings-section {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .settings-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-label { font-size: 14px; }
+  .settings-value { font-size: 14px; color: var(--text-secondary); }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-card {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow-lg); width: 100%; max-width: 440px;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 20px; border-bottom: 1px solid var(--border);
+  }
+  .modal-header h3 { font-size: 17px; font-weight: 700; }
+  .modal-body { padding: 20px; }
+  .modal-footer {
+    display: flex; justify-content: flex-end; gap: 10px;
+    padding: 14px 20px; border-top: 1px solid var(--border);
+  }
+
+  /* ── Form elements ── */
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+  .form-input, .form-select {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 14px; color: var(--text);
+    background: var(--card); transition: border-color 0.15s;
+  }
+  .form-input:focus, .form-select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(21,101,192,0.12); }
+
+  /* ── Slot grid ── */
+  .slot-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .slot-btn {
+    padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--card); font-size: 13px; font-weight: 500; cursor: pointer;
+    color: var(--text); transition: all 0.15s;
+  }
+  .slot-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+  .slot-btn.selected { background: var(--primary); color: white; border-color: var(--primary); }
+  .slot-btn.unavailable { opacity: 0.4; cursor: not-allowed; text-decoration: line-through; }
+
+  /* ── Action buttons ── */
+  .btn-cancel {
+    padding: 9px 18px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--card); font-size: 13px; font-weight: 500; cursor: pointer;
+    color: var(--text-secondary); transition: all 0.15s;
+  }
+  .btn-cancel:hover { background: #FFEBEE; color: var(--danger); border-color: var(--danger); }
+  .btn-complete {
+    padding: 9px 18px; border-radius: var(--radius-sm); border: none;
+    background: var(--success); color: white; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-complete:hover { background: #1B5E20; }
+  .btn-create {
+    padding: 9px 18px; border-radius: var(--radius-sm); border: none;
+    background: var(--primary); color: white; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-create:hover { background: var(--primary-dark); }
+  .btn-create:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── Demo link ── */
+  .demo-link {
+    display: inline-block; padding: 10px 24px; border-radius: 20px;
+    background: var(--primary-light); color: var(--primary); font-size: 14px;
+    font-weight: 600; text-decoration: none; transition: all 0.15s;
+  }
+  .demo-link:hover { background: var(--primary); color: white; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo">&#9986; Cuadralo<span>Panel de Gestion</span></div>
+  </div>
+  <div class="header-right">
+    <div class="user-badge">
+      <div class="user-avatar">M</div>
+      <span>Maria</span>
+      <div class="status-dot"></div>
+    </div>
+  </div>
+</header>
+
+<!-- Stats -->
+<div class="stats-bar" id="stats-bar">
+  <div class="stat-card">
+    <div class="stat-icon blue">&#128197;</div>
+    <div><div class="stat-value" id="stat-total">-</div><div class="stat-label">Citas hoy</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">&#9989;</div>
+    <div><div class="stat-value" id="stat-confirmed">-</div><div class="stat-label">Confirmadas</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon amber">&#9203;</div>
+    <div><div class="stat-value" id="stat-pending">-</div><div class="stat-label">Pendientes</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon red">&#10060;</div>
+    <div><div class="stat-value" id="stat-cancelled">-</div><div class="stat-label">Canceladas</div></div>
+  </div>
+</div>
+
+<!-- Tab navigation -->
+<nav class="tab-nav">
+  <button class="tab-btn active" data-tab="agenda">&#128197; Agenda</button>
+  <button class="tab-btn" data-tab="services">&#9986; Servicios</button>
+  <button class="tab-btn" data-tab="schedule">&#128340; Horario</button>
+  <button class="tab-btn" data-tab="settings">&#9881; Ajustes</button>
+</nav>
+
+<!-- Main content -->
+<div class="main">
+
+  <!-- Agenda tab -->
+  <div class="tab-content active" id="tab-agenda">
+    <div class="date-nav">
+      <div class="date-nav-center">
+        <button class="nav-arrow" id="prev-day">&#9664;</button>
+        <div class="date-label" id="date-label">-</div>
+        <button class="nav-arrow" id="next-day">&#9654;</button>
+        <button class="btn-today" id="btn-today">Hoy</button>
+      </div>
+      <button class="btn-new-appt" onclick="openNewApptModal()">+ Nueva cita</button>
+    </div>
+    <div id="timeline-container">
+      <div class="loading"><div class="spinner"></div>Cargando citas...</div>
+    </div>
+  </div>
+
+  <!-- Services tab -->
+  <div class="tab-content" id="tab-services">
+    <div id="services-container">
+      <div class="loading"><div class="spinner"></div>Cargando servicios...</div>
+    </div>
+  </div>
+
+  <!-- Schedule tab -->
+  <div class="tab-content" id="tab-schedule">
+    <div style="max-width:700px;margin:0 auto">
+      <div class="settings-section">
+        <div class="settings-title" style="display:flex;justify-content:space-between;align-items:center">
+          &#128337; Horario de trabajo
+          <button class="btn-create" style="font-size:12px;padding:6px 14px" onclick="saveSchedule()">Guardar horario</button>
+        </div>
+        <div id="schedule-container">
+          <div class="loading"><div class="spinner"></div>Cargando horario...</div>
+        </div>
+      </div>
+
+      <div class="settings-section" style="margin-top:20px">
+        <div class="settings-title">&#128683; Días cerrados</div>
+        <div id="closed-days-container"><div class="loading"><div class="spinner"></div></div></div>
+        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:flex-end">
+          <div>
+            <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px">Fecha</label>
+            <input type="date" class="form-input" id="new-closed-date" style="width:160px">
+          </div>
+          <div style="flex:1;min-width:140px">
+            <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px">Motivo (opcional)</label>
+            <input type="text" class="form-input" id="new-closed-reason" placeholder="Ej: Vacaciones">
+          </div>
+          <button class="btn-create" style="font-size:12px;padding:8px 16px;height:38px" onclick="addClosedDay()">+ Añadir día cerrado</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings tab -->
+  <div class="tab-content" id="tab-settings">
+    <div class="settings-section">
+      <div class="settings-title">&#128100; Cuenta</div>
+      <div class="settings-row"><span class="settings-label">Email</span><span class="settings-value">maria@cuadralo.com</span></div>
+      <div class="settings-row"><span class="settings-label">Negocio</span><span class="settings-value">Peluqueria Maria - Asturias</span></div>
+      <div class="settings-row"><span class="settings-label">Plan</span><span class="settings-value">Piloto (Gratis)</span></div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">&#128276; Notificaciones</div>
+      <div class="settings-row"><span class="settings-label">Recordatorio por Telegram</span><span class="settings-value">Activo - 2h antes</span></div>
+      <div class="settings-row"><span class="settings-label">Resumen diario</span><span class="settings-value">08:00 cada dia</span></div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">&#128279; Integraciones</div>
+      <div class="settings-row"><span class="settings-label">Bot Telegram</span><span class="settings-value" style="color:var(--success)">&#9679; Conectado</span></div>
+      <div class="settings-row"><span class="settings-label">Google Calendar</span><span class="settings-value" style="color:var(--text-secondary)">&#9675; Proximamente</span></div>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center;padding:20px;max-width:1200px;margin:0 auto">
+  <a href="booking.html" target="_blank" class="demo-link">&#128172; Ver demo cliente (Chat Bot)</a>
+</div>
+
+<!-- Appointment Detail Modal -->
+<div class="modal-overlay" id="appt-modal" style="display:none" onclick="if(event.target===this)closeApptModal()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>Detalle de cita</h3>
+      <button class="nav-arrow" onclick="closeApptModal()">&times;</button>
+    </div>
+    <div class="modal-body" id="appt-modal-body"></div>
+    <div class="modal-footer" id="appt-modal-footer"></div>
+  </div>
+</div>
+
+<!-- New Appointment Modal -->
+<div class="modal-overlay" id="new-appt-modal" style="display:none" onclick="if(event.target===this)closeNewApptModal()">
+  <div class="modal-card" style="max-width:520px">
+    <div class="modal-header">
+      <h3>Nueva cita</h3>
+      <button class="nav-arrow" onclick="closeNewApptModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Servicio</label>
+        <select class="form-select" id="new-service" onchange="onNewApptServiceChange()"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fecha</label>
+        <input type="date" class="form-input" id="new-date" onchange="onNewApptDateChange()">
+      </div>
+      <div class="form-group" id="slots-container" style="display:none">
+        <label class="form-label">Horario disponible</label>
+        <div class="slot-grid" id="slot-grid"></div>
+      </div>
+      <div class="form-group" id="notes-container" style="display:none">
+        <label class="form-label">Notas / Nombre cliente</label>
+        <input type="text" class="form-input" id="new-notes" placeholder="Ej: Ana Lopez - corte con flequillo">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeNewApptModal()">Cancelar</button>
+      <button class="btn-create" id="btn-create-appt" disabled onclick="createAppointment()">Crear cita</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/v1';
+const BID = '7eabefd9-6ce2-4647-8edc-29f926c7993c';
+let token = null;
+let selectedDate = new Date();
+let services = [];
+let apptMap = {};
+
+// ── Auth ──
+async function login() {
+  const resp = await fetch(`${API}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'maria@cuadralo.com', password: 'pilot2024!' })
+  });
+  const data = await resp.json();
+  token = data.access_token;
+  return token;
+}
+
+function authHeaders() {
+  return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+}
+
+// ── Date helpers ──
+function formatDateAPI(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function formatDateDisplay(d) {
+  const days = ['Domingo','Lunes','Martes','Miercoles','Jueves','Viernes','Sabado'];
+  const months = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  return `${days[d.getDay()]} ${d.getDate()} de ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function isToday(d) {
+  const t = new Date();
+  return d.getDate() === t.getDate() && d.getMonth() === t.getMonth() && d.getFullYear() === t.getFullYear();
+}
+
+// ── Fetch data ──
+async function fetchAppointments() {
+  const resp = await fetch(`${API}/business/${BID}/appointments?date=${formatDateAPI(selectedDate)}`, { headers: authHeaders() });
+  return resp.json();
+}
+
+async function fetchServices() {
+  const resp = await fetch(`${API}/business/${BID}/services`, { headers: authHeaders() });
+  return resp.json();
+}
+
+async function fetchSchedules() {
+  const resp = await fetch(`${API}/business/${BID}/schedules`, { headers: authHeaders() });
+  return resp.json();
+}
+
+// ── Render timeline ──
+function renderTimeline(appointments) {
+  const svcMap = {};
+  services.forEach(s => { svcMap[s.id] = s; });
+
+  // Parse appointments
+  const appts = appointments.map(a => {
+    const start = new Date(a.start_at);
+    const end = new Date(a.end_at);
+    const svc = svcMap[a.service_id];
+    return {
+      ...a,
+      startHour: start.getHours(),
+      startMin: start.getMinutes(),
+      endHour: end.getHours(),
+      endMin: end.getMinutes(),
+      startStr: `${String(start.getHours()).padStart(2,'0')}:${String(start.getMinutes()).padStart(2,'0')}`,
+      endStr: `${String(end.getHours()).padStart(2,'0')}:${String(end.getMinutes()).padStart(2,'0')}`,
+      serviceName: svc ? svc.name : 'Servicio',
+      durationMin: svc ? svc.duration_minutes : Math.round((end - start) / 60000),
+      clientDisplay: a.notes || 'Sin cliente asignado',
+    };
+  }).sort((a,b) => a.startHour*60+a.startMin - (b.startHour*60+b.startMin));
+
+  apptMap = {};
+  appts.forEach(a => { apptMap[a.id] = a; });
+
+  // Determine time range
+  const minHour = appts.length ? Math.min(appts[0].startHour, 8) : 8;
+  const maxHour = appts.length ? Math.max(appts[appts.length-1].endHour + 1, 19) : 19;
+
+  // Build slot map
+  const slotMap = {};
+  appts.forEach(a => {
+    const key = `${a.startHour}`;
+    if (!slotMap[key]) slotMap[key] = [];
+    slotMap[key].push(a);
+  });
+
+  // Stats
+  const total = appts.length;
+  const confirmed = appts.filter(a => a.status === 'confirmed').length;
+  const pending = appts.filter(a => a.status === 'pending').length;
+  const cancelled = appts.filter(a => a.status === 'cancelled').length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-confirmed').textContent = confirmed;
+  document.getElementById('stat-pending').textContent = pending;
+  document.getElementById('stat-cancelled').textContent = cancelled;
+
+  if (appts.length === 0) {
+    document.getElementById('timeline-container').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">&#128197;</div>
+        <div class="empty-state-text">No hay citas para este dia</div>
+      </div>`;
+    return;
+  }
+
+  let html = '<div class="timeline">';
+
+  for (let h = minHour; h <= maxHour; h++) {
+    const timeStr = `${String(h).padStart(2,'0')}:00`;
+    const hourAppts = slotMap[String(h)] || [];
+
+    html += `<div class="timeline-row">`;
+    html += `<div class="timeline-time">${timeStr}</div>`;
+    html += `<div class="timeline-slot">`;
+
+    if (hourAppts.length > 0) {
+      hourAppts.forEach(a => {
+        const statusClass = a.status;
+        const badgeClass = `badge-${a.status}`;
+        const sourceIcon = a.source === 'telegram' ? '&#9993;' : a.source === 'manual' ? '&#9997;' : '&#128241;';
+        const sourceLabel = a.source === 'telegram' ? 'Telegram' : a.source === 'manual' ? 'Manual' : 'App';
+
+        html += `
+          <div class="appt-block ${statusClass}" onclick="showApptDetail('${a.id}')">
+            <div class="appt-service">${a.serviceName}</div>
+            <div class="appt-details">
+              <span class="appt-time-range">${a.startStr} - ${a.endStr}</span>
+              <span class="appt-detail-item">&#128100; ${a.clientDisplay}</span>
+              <span class="appt-badge ${badgeClass}">${statusLabel(a.status)}</span>
+              <span class="appt-source">${sourceIcon} ${sourceLabel}</span>
+            </div>
+          </div>`;
+      });
+    }
+
+    html += `</div></div>`;
+  }
+
+  html += '</div>';
+  document.getElementById('timeline-container').innerHTML = html;
+}
+
+function statusLabel(s) {
+  const map = { confirmed: 'Confirmada', pending: 'Pendiente', completed: 'Completada', cancelled: 'Cancelada' };
+  return map[s] || s;
+}
+
+// ── Render services ──
+function renderServices() {
+  if (!services.length) {
+    document.getElementById('services-container').innerHTML = '<div class="empty-state"><div class="empty-state-icon">&#9986;</div><div class="empty-state-text">No hay servicios configurados</div></div>';
+    return;
+  }
+  const colors = ['#1565C0','#E65100','#2E7D32','#6A1B9A','#C62828','#00838F','#AD1457','#4E342E'];
+  let html = '<div class="services-grid">';
+  services.forEach((s, i) => {
+    const price = s.price ? `${s.price.toFixed(2)}` : '-';
+    const dur = s.duration_minutes || '-';
+    const color = colors[i % colors.length];
+    html += `
+      <div class="service-card" style="border-left-color:${color}">
+        <div class="service-name">${s.name}</div>
+        <div class="service-meta">
+          <span class="service-meta-item">&#9201; ${dur} min</span>
+          <span class="service-meta-item">&#128176; ${price} &euro;</span>
+        </div>
+        <div class="service-status">
+          <span class="service-active">${s.is_active !== false ? '&#9679; Activo' : '&#9675; Inactivo'}</span>
+        </div>
+      </div>`;
+  });
+  html += '</div>';
+  document.getElementById('services-container').innerHTML = html;
+}
+
+// ── Render schedule ──
+function renderSchedule(schedules) {
+  const dayNames = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+  const schedMap = {};
+  if (Array.isArray(schedules)) {
+    schedules.forEach(s => { if (s.day_of_week !== undefined) schedMap[s.day_of_week] = s; });
+  }
+
+  let html = '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">';
+  dayNames.forEach((name, i) => {
+    const s = schedMap[i];
+    const isOpen = !!s;
+    const start = s ? s.start_time.substring(0,5) : '09:00';
+    const end   = s ? s.end_time.substring(0,5)   : '19:00';
+    html += `
+      <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)">
+        <label style="display:flex;align-items:center;gap:6px;width:110px;cursor:pointer">
+          <input type="checkbox" id="sched-open-${i}" ${isOpen?'checked':''} onchange="toggleSchedDay(${i})">
+          <span style="font-weight:500">${name}</span>
+        </label>
+        <div id="sched-times-${i}" style="${isOpen?'':'opacity:0.35;pointer-events:none'};display:flex;align-items:center;gap:8px">
+          <input type="time" class="form-input" id="sched-start-${i}" value="${start}" style="width:100px;padding:4px 8px">
+          <span style="color:var(--text-secondary)">–</span>
+          <input type="time" class="form-input" id="sched-end-${i}" value="${end}" style="width:100px;padding:4px 8px">
+        </div>
+        <span id="sched-closed-${i}" style="color:var(--text-secondary);font-size:13px;${isOpen?'display:none':''}">Cerrado</span>
+      </div>`;
+  });
+  html += '</div>';
+  document.getElementById('schedule-container').innerHTML = html;
+}
+
+function toggleSchedDay(i) {
+  const open = document.getElementById(`sched-open-${i}`).checked;
+  document.getElementById(`sched-times-${i}`).style.cssText = open
+    ? 'display:flex;align-items:center;gap:8px'
+    : 'opacity:0.35;pointer-events:none;display:flex;align-items:center;gap:8px';
+  document.getElementById(`sched-closed-${i}`).style.display = open ? 'none' : '';
+}
+
+async function saveSchedule() {
+  const payload = [];
+  for (let i = 0; i < 7; i++) {
+    const cb = document.getElementById(`sched-open-${i}`);
+    if (!cb) return;
+    if (cb.checked) {
+      payload.push({
+        day_of_week: i,
+        start_time: document.getElementById(`sched-start-${i}`).value + ':00',
+        end_time:   document.getElementById(`sched-end-${i}`).value + ':00',
+      });
+    }
+  }
+  try {
+    const resp = await fetch(`${API}/business/${BID}/schedules`, {
+      method: 'PUT',
+      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) throw new Error(await resp.text());
+    alert('✅ Horario guardado correctamente');
+  } catch (e) {
+    alert('Error al guardar horario: ' + e.message);
+  }
+}
+
+// ── Closed Days ──
+let closedDays = [];
+
+async function loadClosedDays() {
+  try {
+    const resp = await fetch(`${API}/business/${BID}/closed-days`, { headers: authHeaders() });
+    closedDays = await resp.json();
+    renderClosedDays();
+  } catch { renderClosedDays(); }
+}
+
+function renderClosedDays() {
+  const cont = document.getElementById('closed-days-container');
+  if (!closedDays.length) {
+    cont.innerHTML = '<div style="color:var(--text-secondary);font-size:13px;padding:8px 0">No hay días cerrados programados</div>';
+    return;
+  }
+  cont.innerHTML = closedDays.map(cd => {
+    const d = new Date(cd.date + 'T12:00:00');
+    const label = d.toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' });
+    return `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);gap:8px;flex-wrap:wrap">
+        <div>
+          <span style="font-weight:500">📅 ${label}</span>
+          ${cd.reason ? `<span style="margin-left:8px;color:var(--text-secondary);font-size:13px">${cd.reason}</span>` : ''}
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-cancel" style="font-size:12px;padding:4px 10px" onclick="notifyClosedDay('${cd.date}')">📣 Notificar clientes</button>
+          <button class="btn-cancel" style="font-size:12px;padding:4px 10px" onclick="deleteClosedDay('${cd.date}')">🗑 Eliminar</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function addClosedDay() {
+  const date = document.getElementById('new-closed-date').value;
+  const reason = document.getElementById('new-closed-reason').value.trim();
+  if (!date) { alert('Selecciona una fecha'); return; }
+  try {
+    const resp = await fetch(`${API}/business/${BID}/closed-days`, {
+      method: 'POST',
+      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date, reason: reason || null }),
+    });
+    if (!resp.ok) throw new Error(await resp.text());
+    document.getElementById('new-closed-date').value = '';
+    document.getElementById('new-closed-reason').value = '';
+    await loadClosedDays();
+  } catch (e) {
+    alert('Error: ' + e.message);
+  }
+}
+
+async function deleteClosedDay(date) {
+  if (!confirm(`¿Eliminar el día cerrado ${date}?`)) return;
+  try {
+    const resp = await fetch(`${API}/business/${BID}/closed-days/${date}`, {
+      method: 'DELETE', headers: authHeaders(),
+    });
+    if (!resp.ok && resp.status !== 204) throw new Error(await resp.text());
+    await loadClosedDays();
+  } catch (e) {
+    alert('Error: ' + e.message);
+  }
+}
+
+async function notifyClosedDay(date) {
+  if (!confirm(`¿Notificar a todos los clientes con cita el ${date} y cancelar sus citas?`)) return;
+  try {
+    const resp = await fetch(`${API}/business/${BID}/closed-days/${date}/notify`, {
+      method: 'POST', headers: authHeaders(),
+    });
+    if (!resp.ok) throw new Error(await resp.text());
+    const data = await resp.json();
+    alert(`✅ ${data.notified} cliente(s) notificado(s) y citas canceladas`);
+    await loadAgenda();
+  } catch (e) {
+    alert('Error: ' + e.message);
+  }
+}
+
+// ── Date navigation ──
+function updateDateLabel() {
+  const label = formatDateDisplay(selectedDate);
+  document.getElementById('date-label').textContent = label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+async function loadAgenda() {
+  updateDateLabel();
+  document.getElementById('timeline-container').innerHTML = '<div class="loading"><div class="spinner"></div>Cargando citas...</div>';
+  try {
+    const appts = await fetchAppointments();
+    renderTimeline(appts);
+  } catch (e) {
+    document.getElementById('timeline-container').innerHTML = `<div class="error-msg">Error al cargar citas: ${e.message}</div>`;
+  }
+}
+
+document.getElementById('prev-day').onclick = () => {
+  selectedDate.setDate(selectedDate.getDate() - 1);
+  loadAgenda();
+};
+document.getElementById('next-day').onclick = () => {
+  selectedDate.setDate(selectedDate.getDate() + 1);
+  loadAgenda();
+};
+document.getElementById('btn-today').onclick = () => {
+  selectedDate = new Date();
+  loadAgenda();
+};
+
+// ── Tab switching ──
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+  });
+});
+
+// ── Appointment Detail Modal ──
+function showApptDetail(id) {
+  const a = apptMap[id];
+  if (!a) return;
+  const sourceIcon = a.source === 'telegram' ? '\u2709' : a.source === 'manual' ? '\u270D' : '\uD83D\uDCF1';
+  const sourceLabel = a.source === 'telegram' ? 'Telegram' : a.source === 'manual' ? 'Manual' : 'App';
+
+  document.getElementById('appt-modal-body').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div><strong style="font-size:18px">${a.serviceName}</strong></div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+        <div><span style="color:var(--text-secondary);font-size:13px">Horario</span><br><strong>${a.startStr} - ${a.endStr}</strong></div>
+        <div><span style="color:var(--text-secondary);font-size:13px">Duracion</span><br><strong>${a.durationMin} min</strong></div>
+      </div>
+      <div><span style="color:var(--text-secondary);font-size:13px">Cliente / Notas</span><br><strong>${a.clientDisplay}</strong></div>
+      <div style="display:flex;gap:12px;align-items:center">
+        <span class="appt-badge badge-${a.status}">${statusLabel(a.status)}</span>
+        <span class="appt-source">${sourceIcon} ${sourceLabel}</span>
+      </div>
+    </div>`;
+
+  let footer = '';
+  if (a.status === 'confirmed' || a.status === 'pending') {
+    footer = `
+      <button class="btn-cancel" onclick="updateApptStatus('${id}','cancel')">Cancelar cita</button>
+      <button class="btn-complete" onclick="updateApptStatus('${id}','complete')">Completar</button>`;
+  }
+  document.getElementById('appt-modal-footer').innerHTML = footer;
+  document.getElementById('appt-modal').style.display = 'flex';
+}
+
+function closeApptModal() {
+  document.getElementById('appt-modal').style.display = 'none';
+}
+
+async function updateApptStatus(id, action) {
+  try {
+    const resp = await fetch(`${API}/appointments/${id}/${action}`, {
+      method: 'PATCH',
+      headers: authHeaders()
+    });
+    if (!resp.ok) throw new Error('Error al actualizar');
+    closeApptModal();
+    await loadAgenda();
+  } catch (e) {
+    alert('Error: ' + e.message);
+  }
+}
+
+// ── New Appointment Modal ──
+let selectedSlot = null;
+
+function openNewApptModal() {
+  selectedSlot = null;
+  document.getElementById('new-notes').value = '';
+  document.getElementById('btn-create-appt').disabled = true;
+  document.getElementById('slots-container').style.display = 'none';
+  document.getElementById('notes-container').style.display = 'none';
+
+  // Populate services
+  const sel = document.getElementById('new-service');
+  sel.innerHTML = '<option value="">Selecciona servicio...</option>';
+  services.filter(s => s.is_active !== false).forEach(s => {
+    sel.innerHTML += `<option value="${s.id}">${s.name} (${s.duration_minutes} min - ${s.price ? s.price.toFixed(2) + '\u20AC' : '-'})</option>`;
+  });
+
+  // Default date
+  document.getElementById('new-date').value = formatDateAPI(selectedDate);
+
+  document.getElementById('new-appt-modal').style.display = 'flex';
+}
+
+function closeNewApptModal() {
+  document.getElementById('new-appt-modal').style.display = 'none';
+}
+
+async function onNewApptServiceChange() {
+  await loadAvailableSlots();
+}
+
+async function onNewApptDateChange() {
+  await loadAvailableSlots();
+}
+
+async function loadAvailableSlots() {
+  const serviceId = document.getElementById('new-service').value;
+  const date = document.getElementById('new-date').value;
+  if (!serviceId || !date) {
+    document.getElementById('slots-container').style.display = 'none';
+    return;
+  }
+
+  selectedSlot = null;
+  document.getElementById('btn-create-appt').disabled = true;
+  document.getElementById('notes-container').style.display = 'none';
+
+  const grid = document.getElementById('slot-grid');
+  grid.innerHTML = '<div class="loading" style="padding:12px"><div class="spinner"></div>Buscando huecos...</div>';
+  document.getElementById('slots-container').style.display = 'block';
+
+  try {
+    const resp = await fetch(`${API}/business/${BID}/availability?date=${date}&service_id=${serviceId}`, { headers: authHeaders() });
+    const slots = await resp.json();
+
+    if (!slots.length) {
+      grid.innerHTML = '<div style="color:var(--text-secondary);padding:8px;font-size:13px">No hay huecos disponibles para este dia</div>';
+      return;
+    }
+
+    grid.innerHTML = '';
+    slots.forEach(slot => {
+      const time = slot.start ? slot.start.substring(11,16) : slot.substring(11,16);
+      const btn = document.createElement('button');
+      btn.className = 'slot-btn';
+      btn.textContent = time;
+      btn.onclick = () => selectSlot(slot, btn);
+      grid.appendChild(btn);
+    });
+  } catch (e) {
+    grid.innerHTML = `<div style="color:var(--danger);padding:8px;font-size:13px">Error: ${e.message}</div>`;
+  }
+}
+
+function selectSlot(slot, btn) {
+  document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedSlot = typeof slot === 'string' ? slot : slot.start;
+  document.getElementById('notes-container').style.display = 'block';
+  document.getElementById('btn-create-appt').disabled = false;
+}
+
+async function createAppointment() {
+  const serviceId = document.getElementById('new-service').value;
+  const notes = document.getElementById('new-notes').value.trim();
+
+  if (!serviceId || !selectedSlot) return;
+
+  document.getElementById('btn-create-appt').disabled = true;
+  document.getElementById('btn-create-appt').textContent = 'Creando...';
+
+  try {
+    const resp = await fetch(`${API}/business/${BID}/appointments`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        service_id: serviceId,
+        start_at: selectedSlot,
+        source: 'manual',
+        notes: notes || undefined
+      })
+    });
+
+    if (resp.status === 409) {
+      alert('Este horario ya no esta disponible. Selecciona otro.');
+      await loadAvailableSlots();
+      document.getElementById('btn-create-appt').textContent = 'Crear cita';
+      return;
+    }
+
+    if (!resp.ok) throw new Error('Error al crear cita');
+
+    closeNewApptModal();
+    await loadAgenda();
+  } catch (e) {
+    alert('Error: ' + e.message);
+    document.getElementById('btn-create-appt').disabled = false;
+    document.getElementById('btn-create-appt').textContent = 'Crear cita';
+  }
+}
+
+// ── Init ──
+async function init() {
+  try {
+    await login();
+
+    // Load services first (needed for name resolution)
+    services = await fetchServices();
+    renderServices();
+
+    // Load agenda
+    await loadAgenda();
+
+    // Load schedule
+    try {
+      const schedules = await fetchSchedules();
+      renderSchedule(schedules);
+    } catch (e) {
+      renderSchedule([]);
+    }
+
+    // Load closed days
+    await loadClosedDays();
+  } catch (e) {
+    document.getElementById('timeline-container').innerHTML = `<div class="error-msg">Error de conexion: ${e.message}<br>Verifica que el backend esta corriendo en localhost:8000</div>`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>

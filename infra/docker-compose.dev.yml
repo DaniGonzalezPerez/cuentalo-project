@@ -1,0 +1,29 @@
+services:
+  db:
+    ports:
+      - "5432:5432"
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ../backend:/backend
+    ports:
+      - "8000:8000"
+    environment:
+      DEBUG: "true"
+
+  bot:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ../backend:/backend
+    command: ["python", "-m", "backend.app.bot_main"]
+    environment:
+      DEBUG: "true"
+
+  nginx:
+    volumes:
+      - ../demo:/usr/share/nginx/html:ro

@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cuadralo - Reserva por Chat</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #E5DDD5;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px 12px;
+  }
+
+  /* ── Phone Frame ── */
+  .phone-frame {
+    width: 100%;
+    max-width: 420px;
+    height: 85vh;
+    max-height: 780px;
+    background: #ECE5DD;
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 3px #222,
+      0 0 0 6px #444,
+      0 14px 40px rgba(0,0,0,0.35),
+      0 4px 12px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* ── Chat Header ── */
+  .chat-header {
+    background: #128C7E;
+    color: #fff;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+  }
+
+  .chat-header-top {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px 8px;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .chat-header .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #075E54;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .chat-header .header-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .chat-header .header-name {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .chat-header .header-status {
+    font-size: 12px;
+    opacity: 0.85;
+    line-height: 1.2;
+  }
+
+  .chat-header .header-actions {
+    display: flex;
+    gap: 16px;
+    font-size: 18px;
+    opacity: 0.8;
+  }
+
+  /* ── Chat Messages ── */
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background:
+      url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23c5bfb5' fill-opacity='0.12'%3E%3Ccircle cx='10' cy='10' r='1.5'/%3E%3Ccircle cx='40' cy='25' r='1'/%3E%3Ccircle cx='70' cy='10' r='1.2'/%3E%3Ccircle cx='20' cy='50' r='1'/%3E%3Ccircle cx='55' cy='45' r='1.3'/%3E%3Ccircle cx='10' cy='70' r='1'/%3E%3Ccircle cx='65' cy='70' r='1.1'/%3E%3C/g%3E%3C/svg%3E")
+      repeat,
+      #ECE5DD;
+  }
+
+  .chat-messages::-webkit-scrollbar {
+    width: 5px;
+  }
+  .chat-messages::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,0.2);
+    border-radius: 10px;
+  }
+
+  /* ── Message Bubbles ── */
+  .message {
+    max-width: 82%;
+    padding: 6px 10px 4px;
+    border-radius: 8px;
+    font-size: 14.2px;
+    line-height: 1.45;
+    position: relative;
+    word-wrap: break-word;
+    animation: fadeInUp 0.25s ease-out;
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.agent {
+    background: #fff;
+    align-self: flex-start;
+    border-top-left-radius: 2px;
+    box-shadow: 0 1px 0.5px rgba(0,0,0,0.1);
+  }
+
+  .message.client {
+    background: #DCF8C6;
+    align-self: flex-end;
+    border-top-right-radius: 2px;
+    box-shadow: 0 1px 0.5px rgba(0,0,0,0.1);
+  }
+
+  .message .msg-time {
+    display: block;
+    text-align: right;
+    font-size: 11px;
+    color: #999;
+    margin-top: 2px;
+    line-height: 1;
+  }
+
+  .message.client .msg-time {
+    color: #7cb342;
+  }
+
+  /* ── Date Separator ── */
+  .date-separator {
+    align-self: center;
+    background: #E1F3FB;
+    color: #5a7a8a;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    margin: 6px 0;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.06);
+  }
+
+  /* ── Typing Indicator ── */
+  .typing-indicator {
+    align-self: flex-start;
+    background: #fff;
+    border-radius: 8px;
+    border-top-left-radius: 2px;
+    padding: 10px 14px;
+    display: none;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 1px 0.5px rgba(0,0,0,0.1);
+    animation: fadeInUp 0.2s ease-out;
+  }
+
+  .typing-indicator.visible {
+    display: flex;
+  }
+
+  .typing-dot {
+    width: 7px;
+    height: 7px;
+    background: #aaa;
+    border-radius: 50%;
+    animation: typingBounce 1.2s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  /* ── Input Bar ── */
+  .chat-input-bar {
+    display: flex;
+    align-items: center;
+    padding: 6px 8px;
+    background: #f0f0f0;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .chat-input-bar input {
+    flex: 1;
+    border: none;
+    border-radius: 21px;
+    padding: 10px 16px;
+    font-size: 15px;
+    background: #fff;
+    outline: none;
+    font-family: inherit;
+  }
+
+  .chat-input-bar input::placeholder {
+    color: #999;
+  }
+
+  .chat-input-bar button {
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 50%;
+    background: #128C7E;
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+
+  .chat-input-bar button:hover {
+    background: #075E54;
+  }
+
+  .chat-input-bar button:active {
+    transform: scale(0.94);
+  }
+
+  /* ── Quick Action Pills ── */
+  .quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 14px;
+    max-width: 420px;
+  }
+
+  .quick-pill {
+    background: #fff;
+    border: 1px solid #128C7E;
+    color: #128C7E;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+
+  .quick-pill:hover {
+    background: #128C7E;
+    color: #fff;
+  }
+
+  .quick-pill:active {
+    transform: scale(0.96);
+  }
+
+  /* ── Booking Confirmation Card ── */
+  .booking-card {
+    background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 4px;
+    border-left: 4px solid #2E7D32;
+  }
+
+  .booking-card .bc-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-weight: 700;
+    color: #2E7D32;
+    font-size: 14px;
+  }
+
+  .booking-card .bc-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+    font-size: 13px;
+    color: #333;
+  }
+
+  .booking-card .bc-row .bc-label {
+    color: #666;
+  }
+
+  .booking-card .bc-row .bc-value {
+    font-weight: 600;
+  }
+
+  .booking-card .bc-divider {
+    border: none;
+    border-top: 1px dashed #A5D6A7;
+    margin: 8px 0;
+  }
+
+  .booking-card .bc-footer {
+    text-align: center;
+    font-size: 12px;
+    color: #666;
+    margin-top: 6px;
+  }
+
+  /* ── Service List in Chat ── */
+  .service-list {
+    margin: 6px 0 2px;
+  }
+
+  .service-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 13.5px;
+  }
+
+  .service-item:last-child {
+    border-bottom: none;
+  }
+
+  .service-item .svc-name {
+    font-weight: 500;
+  }
+
+  .service-item .svc-details {
+    text-align: right;
+    font-size: 12px;
+    color: #777;
+  }
+
+  /* ── Slots Grid ── */
+  .slots-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 2px;
+  }
+
+  .slot-chip {
+    background: #E8F5E9;
+    color: #2E7D32;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  /* ── Success Animation Overlay ── */
+  .success-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(46,125,50,0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .success-overlay.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .success-check {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 44px;
+    animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+  }
+
+  .success-text {
+    color: #fff;
+    font-size: 20px;
+    font-weight: 600;
+    margin-top: 16px;
+    animation: fadeInUp 0.4s ease-out 0.2s both;
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+  }
+
+  /* ── Footer Link ── */
+  .footer-link {
+    text-align: center;
+    margin-top: 16px;
+  }
+
+  .footer-link a {
+    color: #128C7E;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .footer-link a:hover {
+    text-decoration: underline;
+  }
+
+  /* ── Init Overlay ── */
+  .init-overlay {
+    position: absolute;
+    inset: 0;
+    background: #ECE5DD;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    gap: 12px;
+    transition: opacity 0.4s;
+  }
+
+  .init-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .init-spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid #ddd;
+    border-top-color: #128C7E;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .init-text {
+    color: #888;
+    font-size: 14px;
+  }
+
+  .init-error {
+    color: #C62828;
+    font-size: 13px;
+    text-align: center;
+    padding: 0 24px;
+  }
+
+  /* ── Config Panel ── */
+  .config-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    margin-bottom: 10px;
+  }
+
+  .config-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: #fff;
+    color: #128C7E;
+    font-size: 18px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    transition: background 0.15s;
+  }
+
+  .config-toggle:hover {
+    background: #128C7E;
+    color: #fff;
+  }
+
+  .config-panel {
+    display: none;
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px 16px 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    margin-bottom: 6px;
+  }
+
+  .config-panel.open {
+    display: block;
+  }
+
+  .config-panel h3 {
+    font-size: 14px;
+    color: #128C7E;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  .config-field {
+    margin-bottom: 8px;
+  }
+
+  .config-field label {
+    display: block;
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 3px;
+    font-weight: 500;
+  }
+
+  .config-field select,
+  .config-field input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .config-field select:focus,
+  .config-field input:focus {
+    border-color: #128C7E;
+  }
+
+  .config-field.hidden {
+    display: none;
+  }
+
+  .config-save {
+    width: 100%;
+    padding: 8px;
+    border: none;
+    border-radius: 6px;
+    background: #128C7E;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 4px;
+    transition: background 0.15s;
+  }
+
+  .config-save:hover {
+    background: #075E54;
+  }
+
+  .config-saved {
+    text-align: center;
+    font-size: 12px;
+    color: #2E7D32;
+    margin-top: 6px;
+    display: none;
+  }
+
+  /* ── Fallback Banner ── */
+  .fallback-banner {
+    background: #FFF3E0;
+    color: #E65100;
+    text-align: center;
+    padding: 6px 12px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Config Panel -->
+  <div class="config-wrapper">
+    <button class="config-toggle" id="config-toggle" onclick="toggleConfigPanel()" title="Configurar LLM">&#9881;</button>
+    <div class="config-panel" id="config-panel">
+      <h3>Configuracion LLM</h3>
+      <div class="config-field">
+        <label>Proveedor</label>
+        <select id="cfg-provider" onchange="onProviderChange()">
+          <option value="ollama">Ollama (local)</option>
+          <option value="glm4">GLM-4</option>
+          <option value="openai">OpenAI</option>
+        </select>
+      </div>
+      <div class="config-field">
+        <label>Modelo</label>
+        <input type="text" id="cfg-model" placeholder="llama3.1:8b">
+      </div>
+      <div class="config-field">
+        <label>URL del API</label>
+        <input type="text" id="cfg-url" placeholder="http://localhost:11434">
+      </div>
+      <div class="config-field hidden" id="cfg-key-field">
+        <label>API Key</label>
+        <input type="password" id="cfg-key" placeholder="sk-...">
+      </div>
+      <button class="config-save" onclick="saveConfigUI()">Guardar</button>
+      <div class="config-saved" id="cfg-saved">Guardado</div>
+    </div>
+  </div>
+
+  <div class="phone-frame">
+    <!-- Init overlay -->
+    <div class="init-overlay" id="init-overlay">
+      <div class="init-spinner"></div>
+      <div class="init-text">Conectando...</div>
+    </div>
+
+    <!-- Success overlay -->
+    <div class="success-overlay" id="success-overlay">
+      <div class="success-check">&#10003;</div>
+      <div class="success-text">Cita reservada</div>
+    </div>
+
+    <!-- Header -->
+    <div class="chat-header">
+      <div class="chat-header-top">
+        <div class="avatar">&#9986;</div>
+        <div class="header-info">
+          <div class="header-name">Peluqueria Maria Bot</div>
+          <div class="header-status" id="header-status">en linea</div>
+        </div>
+        <div class="header-actions">
+          <span>&#128222;</span>
+          <span>&#8942;</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="chat-messages" id="messages">
+      <div class="date-separator">Hoy</div>
+    </div>
+
+    <!-- Input -->
+    <div class="chat-input-bar">
+      <input type="text" id="user-input" placeholder="Escribe un mensaje..." autocomplete="off">
+      <button onclick="sendMessage()" id="send-btn" aria-label="Enviar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" fill="currentColor"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Quick pills -->
+  <div class="quick-actions" id="quick-actions">
+    <button class="quick-pill" onclick="quickSend('Quiero pedir cita')">Quiero pedir cita</button>
+    <button class="quick-pill" onclick="quickSend('Que servicios teneis?')">Que servicios teneis?</button>
+    <button class="quick-pill" onclick="quickSend('Cancelar mi cita')">Cancelar mi cita</button>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer-link">
+    <a href="index.html">&#128202; Ver panel de administracion</a>
+  </div>
+
+<script>
+// ============================================================
+// Configuration
+// ============================================================
+const API = '/api/v1';
+const BID = '7eabefd9-6ce2-4647-8edc-29f926c7993c';
+
+// ============================================================
+// State
+// ============================================================
+let token = null;
+let services = [];
+let state = 'IDLE';
+let selectedService = null;
+let selectedDate = null;
+let selectedSlot = null;
+let clientName = null;
+let availableSlots = [];
+
+// ============================================================
+// DOM references
+// ============================================================
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('user-input');
+const initOverlay = document.getElementById('init-overlay');
+const successOverlay = document.getElementById('success-overlay');
+const headerStatus = document.getElementById('header-status');
+
+// ============================================================
+// Utilities
+// ============================================================
+function now() {
+  const d = new Date();
+  return d.getHours().toString().padStart(2, '0') + ':' +
+         d.getMinutes().toString().padStart(2, '0');
+}
+
+function scrollBottom() {
+  requestAnimationFrame(() => {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  });
+}
+
+function delay(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+function randomDelay() {
+  return 500 + Math.random() * 700;
+}
+
+function formatDate(d) {
+  const days = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+  const months = ['enero','febrero','marzo','abril','mayo','junio',
+                  'julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  return days[d.getDay()] + ' ' + d.getDate() + ' de ' + months[d.getMonth()];
+}
+
+function formatDateISO(d) {
+  const y = d.getFullYear();
+  const m = (d.getMonth()+1).toString().padStart(2,'0');
+  const day = d.getDate().toString().padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatMinutes(mins) {
+  if (!mins) return '';
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m > 0 ? `${h}h ${m}min` : `${h}h`;
+  }
+  return `${mins}min`;
+}
+
+// ============================================================
+// Date Parsing (Spanish)
+// ============================================================
+const DAY_MAP = {
+  'lunes': 1, 'martes': 2, 'miercoles': 3, 'miércoles': 3,
+  'jueves': 4, 'viernes': 5, 'sabado': 6, 'sábado': 6, 'domingo': 0
+};
+
+const MONTH_MAP = {
+  'enero': 0, 'febrero': 1, 'marzo': 2, 'abril': 3, 'mayo': 4, 'junio': 5,
+  'julio': 6, 'agosto': 7, 'septiembre': 8, 'octubre': 9, 'noviembre': 10, 'diciembre': 11
+};
+
+function getNextDayOfWeek(dayIndex) {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const diff = (dayIndex - today.getDay() + 7) % 7;
+  const next = new Date(today);
+  next.setDate(today.getDate() + (diff === 0 ? 7 : diff));
+  return next;
+}
+
+function parseSpanishDate(text) {
+  const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+  if (/\bhoy\b/.test(t)) return new Date();
+  if (/\bmanana\b/.test(t) && (state === 'SERVICE_SELECTED')) {
+    return new Date(Date.now() + 86400000);
+  }
+
+  for (const [name, idx] of Object.entries(DAY_MAP)) {
+    const norm = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (t.includes(norm)) return getNextDayOfWeek(idx);
+  }
+
+  // DD/MM or DD-MM
+  const slashMatch = t.match(/(\d{1,2})[\/\-](\d{1,2})/);
+  if (slashMatch) {
+    const day = parseInt(slashMatch[1]);
+    const month = parseInt(slashMatch[2]) - 1;
+    const year = new Date().getFullYear();
+    const d = new Date(year, month, day);
+    if (d < new Date()) d.setFullYear(year + 1);
+    return d;
+  }
+
+  // "D de mes"
+  for (const [mName, mIdx] of Object.entries(MONTH_MAP)) {
+    const norm = mName.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (t.includes(norm)) {
+      const dayMatch = t.match(/(\d{1,2})\s*(de)?\s*/);
+      if (dayMatch) {
+        const day = parseInt(dayMatch[1]);
+        const year = new Date().getFullYear();
+        const d = new Date(year, mIdx, day);
+        if (d < new Date()) d.setFullYear(year + 1);
+        return d;
+      }
+    }
+  }
+
+  return null;
+}
+
+// ============================================================
+// Time Parsing (Spanish)
+// ============================================================
+const WORD_HOURS = {
+  'nueve': 9, 'diez': 10, 'once': 11, 'doce': 12,
+  'una': 13, 'dos': 14, 'tres': 15, 'cuatro': 16,
+  'cinco': 17, 'seis': 18, 'siete': 19, 'ocho': 20
+};
+
+function parseSpanishTime(text) {
+  const t = text.toLowerCase().trim();
+
+  // "11:00", "11:30"
+  const timeMatch = t.match(/(\d{1,2}):(\d{2})/);
+  if (timeMatch) return timeMatch[1].padStart(2,'0') + ':' + timeMatch[2];
+
+  // "a las 11", "las 11"
+  const lasMatch = t.match(/(?:a\s+)?las?\s+(\d{1,2})(?:\s+y\s+media)?/);
+  if (lasMatch) {
+    const h = lasMatch[1].padStart(2,'0');
+    const m = /y\s+media/.test(t) ? '30' : '00';
+    return h + ':' + m;
+  }
+
+  // "las once", "a las once"
+  for (const [word, hour] of Object.entries(WORD_HOURS)) {
+    if (t.includes(word)) {
+      const h = hour.toString().padStart(2,'0');
+      const m = /y\s+media/.test(t) ? '30' : '00';
+      return h + ':' + m;
+    }
+  }
+
+  // bare number "11", "9"
+  const bareNum = t.match(/^(\d{1,2})$/);
+  if (bareNum) {
+    const h = parseInt(bareNum[1]);
+    if (h >= 8 && h <= 21) return h.toString().padStart(2,'0') + ':00';
+  }
+
+  return null;
+}
+
+// ============================================================
+// Service Matching
+// ============================================================
+const SERVICE_KEYWORDS = {
+  'corte': ['corte', 'cortar', 'pelo', 'cabello'],
+  'barba': ['barba', 'barbas', 'afeitar', 'afeitado'],
+  'tinte': ['tinte', 'tenir', 'color', 'coloracion'],
+  'mechas': ['mechas', 'reflejos', 'highlights', 'balayage'],
+  'lavar': ['lavar', 'lavado', 'champoo', 'champu'],
+  'secado': ['secado', 'secar', 'brushing'],
+  'peinado': ['peinado', 'peinar', 'recogido'],
+  'tratamiento': ['tratamiento', 'hidratacion', 'keratina', 'botox'],
+  'manicu': ['manicura', 'unas', 'nails'],
+  'pedicu': ['pedicura']
+};
+
+function findServiceByText(text) {
+  const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  for (const svc of services) {
+    const svcName = svc.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (t.includes(svcName)) return svc;
+  }
+
+  for (const [, keywords] of Object.entries(SERVICE_KEYWORDS)) {
+    for (const kw of keywords) {
+      if (t.includes(kw)) {
+        for (const svc of services) {
+          const svcNorm = svc.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          for (const k of keywords) {
+            if (svcNorm.includes(k)) return svc;
+          }
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+// ============================================================
+// API Calls
+// ============================================================
+async function apiLogin() {
+  const res = await fetch(`${API}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'maria@cuadralo.com', password: 'pilot2024!' })
+  });
+  if (!res.ok) throw new Error('Login failed: ' + res.status);
+  const data = await res.json();
+  return data.access_token || data.token;
+}
+
+async function apiGetServices() {
+  const res = await fetch(`${API}/business/${BID}/services`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (!res.ok) throw new Error('Services fetch failed: ' + res.status);
+  return await res.json();
+}
+
+async function apiGetAvailability(dateStr, serviceId) {
+  const url = `${API}/business/${BID}/availability?date=${dateStr}&service_id=${serviceId}`;
+  const res = await fetch(url, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (!res.ok) throw new Error('Availability fetch failed: ' + res.status);
+  return await res.json();
+}
+
+async function apiCreateAppointment(serviceId, startAt, clientNameStr) {
+  const res = await fetch(`${API}/business/${BID}/appointments`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({
+      service_id: serviceId,
+      start_at: startAt,
+      source: 'telegram',
+      notes: clientNameStr
+    })
+  });
+  if (!res.ok) throw new Error('Appointment creation failed: ' + res.status);
+  return await res.json();
+}
+
+// ============================================================
+// Chat UI
+// ============================================================
+function addMessage(text, type, html) {
+  const div = document.createElement('div');
+  div.className = 'message ' + type;
+  const content = html ? text : escapeHtml(text);
+  div.innerHTML = content + `<span class="msg-time">${now()}</span>`;
+  // Insert before typing indicator if it exists, otherwise append
+  const typingEl = document.getElementById('typing');
+  if (typingEl) {
+    messagesEl.insertBefore(div, typingEl);
+  } else {
+    messagesEl.appendChild(div);
+  }
+  scrollBottom();
+  return div;
+}
+
+function escapeHtml(str) {
+  const el = document.createElement('span');
+  el.textContent = str;
+  return el.innerHTML;
+}
+
+function showTyping() {
+  let el = document.getElementById('typing');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'typing';
+    el.className = 'typing-indicator';
+    el.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+    messagesEl.appendChild(el);
+  }
+  el.classList.add('visible');
+  headerStatus.textContent = 'escribiendo...';
+  scrollBottom();
+}
+
+function hideTyping() {
+  const el = document.getElementById('typing');
+  if (el) el.classList.remove('visible');
+  headerStatus.textContent = 'en linea';
+}
+
+async function agentSay(text, html) {
+  showTyping();
+  await delay(randomDelay());
+  hideTyping();
+  return addMessage(text, 'agent', html);
+}
+
+function showSuccess() {
+  successOverlay.classList.add('visible');
+  setTimeout(() => {
+    successOverlay.classList.remove('visible');
+  }, 1800);
+}
+
+// ============================================================
+// Build HTML fragments
+// ============================================================
+function buildServiceListHTML() {
+  if (!services.length) return '<em>No hay servicios disponibles.</em>';
+  let html = '<div class="service-list">';
+  services.forEach((s, i) => {
+    const price = s.price != null ? s.price.toFixed(0) + '\u20AC' : '';
+    const dur = s.duration_minutes ? formatMinutes(s.duration_minutes) : '';
+    html += `<div class="service-item">
+      <span class="svc-name">${i+1}. ${escapeHtml(s.name)}</span>
+      <span class="svc-details">${dur} ${price ? '&middot; ' + price : ''}</span>
+    </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function buildSlotsHTML(slots) {
+  if (!slots.length) return '<em>No hay horas disponibles para ese dia.</em>';
+  let html = '<div class="slots-grid">';
+  slots.forEach(s => {
+    const t = typeof s === 'string' ? s.substring(11,16) : (s.start || s.time || s.start_at || '').substring(11,16) || s;
+    html += `<span class="slot-chip">${t}</span>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function buildBookingCardHTML(svcName, dateStr, timeStr, name) {
+  return `<div class="booking-card">
+    <div class="bc-header">&#9989; Cita Confirmada</div>
+    <div class="bc-row"><span class="bc-label">Servicio</span><span class="bc-value">${escapeHtml(svcName)}</span></div>
+    <div class="bc-row"><span class="bc-label">Fecha</span><span class="bc-value">${escapeHtml(dateStr)}</span></div>
+    <div class="bc-row"><span class="bc-label">Hora</span><span class="bc-value">${escapeHtml(timeStr)}</span></div>
+    <hr class="bc-divider">
+    <div class="bc-row"><span class="bc-label">Cliente</span><span class="bc-value">${escapeHtml(name)}</span></div>
+    <div class="bc-footer">Peluqueria Maria &middot; Te esperamos!</div>
+  </div>`;
+}
+
+// ============================================================
+// LLM Config Management
+// ============================================================
+const PROVIDER_DEFAULTS = {
+  ollama: { url: 'http://localhost:11434', model: 'glm-4.7-flash', needsKey: false },
+  glm4:   { url: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash', needsKey: true },
+  openai: { url: 'https://api.openai.com/v1', model: 'gpt-4o-mini', needsKey: true }
+};
+
+let llmConfig = { provider: 'glm4', model: 'glm-4-flash', apiUrl: 'https://open.bigmodel.cn/api/paas/v4', apiKey: '' };
+
+async function loadConfig() {
+  // 1. Try to load from backend (reads .env server-side)
+  try {
+    const res = await fetch(API + '/config/llm');
+    if (res.ok) {
+      const server = await res.json();
+      if (server.api_key) {
+        llmConfig = { ...llmConfig, provider: server.provider, model: server.model, apiUrl: server.api_url, apiKey: server.api_key };
+      }
+    }
+  } catch (e) { /* backend config not available */ }
+  // 2. localStorage overrides (user can still customize via gear icon)
+  try {
+    const saved = localStorage.getItem('cuadralo_llm_config');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      llmConfig = { ...llmConfig, ...parsed };
+    }
+  } catch (e) { /* ignore parse errors */ }
+  applyConfigToUI();
+}
+
+function saveConfig() {
+  localStorage.setItem('cuadralo_llm_config', JSON.stringify(llmConfig));
+}
+
+function applyConfigToUI() {
+  const provEl = document.getElementById('cfg-provider');
+  const modelEl = document.getElementById('cfg-model');
+  const urlEl = document.getElementById('cfg-url');
+  const keyEl = document.getElementById('cfg-key');
+  const keyField = document.getElementById('cfg-key-field');
+  if (!provEl) return;
+  provEl.value = llmConfig.provider;
+  modelEl.value = llmConfig.model;
+  urlEl.value = llmConfig.apiUrl;
+  keyEl.value = llmConfig.apiKey || '';
+  const needs = PROVIDER_DEFAULTS[llmConfig.provider]?.needsKey;
+  keyField.classList.toggle('hidden', !needs);
+}
+
+function onProviderChange() {
+  const provider = document.getElementById('cfg-provider').value;
+  const defaults = PROVIDER_DEFAULTS[provider];
+  document.getElementById('cfg-model').value = defaults.model;
+  document.getElementById('cfg-url').value = defaults.url;
+  document.getElementById('cfg-key').value = '';
+  document.getElementById('cfg-key-field').classList.toggle('hidden', !defaults.needsKey);
+}
+
+function saveConfigUI() {
+  llmConfig.provider = document.getElementById('cfg-provider').value;
+  llmConfig.model = document.getElementById('cfg-model').value;
+  llmConfig.apiUrl = document.getElementById('cfg-url').value;
+  llmConfig.apiKey = document.getElementById('cfg-key').value;
+  saveConfig();
+  // Reset conversation when config changes
+  conversationHistory = [];
+  llmMode = true;
+  // Remove fallback banner if present
+  const banner = document.getElementById('fallback-banner');
+  if (banner) banner.remove();
+  // Flash saved message
+  const savedEl = document.getElementById('cfg-saved');
+  savedEl.style.display = 'block';
+  setTimeout(() => { savedEl.style.display = 'none'; }, 1500);
+}
+
+function toggleConfigPanel() {
+  document.getElementById('config-panel').classList.toggle('open');
+}
+
+// ============================================================
+// LLM API Layer
+// ============================================================
+async function callOllama(messages, tools) {
+  const res = await fetch(llmConfig.apiUrl + '/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: llmConfig.model, messages, tools, stream: true })
+  });
+  if (!res.ok) throw new Error('Ollama error: ' + res.status);
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let content = '';
+  let toolCalls = [];
+  let buffer = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop(); // keep incomplete line in buffer
+
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      try {
+        const chunk = JSON.parse(line);
+        if (chunk.message?.content) {
+          content += chunk.message.content;
+          updateStreamingBubble(content);
+        }
+        if (chunk.done && chunk.message?.tool_calls) {
+          toolCalls = chunk.message.tool_calls;
+        }
+      } catch (e) { /* skip malformed lines */ }
+    }
+  }
+
+  // Process remaining buffer
+  if (buffer.trim()) {
+    try {
+      const chunk = JSON.parse(buffer);
+      if (chunk.message?.content) content += chunk.message.content;
+      if (chunk.done && chunk.message?.tool_calls) toolCalls = chunk.message.tool_calls;
+    } catch (e) {}
+  }
+
+  return {
+    content,
+    tool_calls: toolCalls.map((tc, i) => ({
+      id: tc.id || `call_${i}`,
+      type: 'function',
+      function: {
+        name: tc.function.name,
+        arguments: typeof tc.function.arguments === 'string'
+          ? tc.function.arguments
+          : JSON.stringify(tc.function.arguments)
+      }
+    }))
+  };
+}
+
+async function callOpenAICompat(messages, tools, apiUrl, apiKey) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+  const body = { model: llmConfig.model, messages, stream: false };
+  if (tools && tools.length) body.tools = tools;
+  const res = await fetch(apiUrl + '/chat/completions', {
+    method: 'POST', headers, body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error('API error: ' + res.status);
+  const data = await res.json();
+  const choice = data.choices[0].message;
+  return { content: choice.content || '', tool_calls: choice.tool_calls || [] };
+}
+
+async function callLLM(messages, tools) {
+  if (llmConfig.provider === 'ollama') return await callOllama(messages, tools);
+  return await callOpenAICompat(messages, tools, llmConfig.apiUrl, llmConfig.apiKey);
+}
+
+// ============================================================
+// Tool Definitions
+// ============================================================
+const llmTools = [
+  {
+    type: "function",
+    function: {
+      name: "check_availability",
+      description: "Consulta los horarios disponibles para un servicio en una fecha",
+      parameters: {
+        type: "object",
+        properties: {
+          service_name: { type: "string", description: "Nombre del servicio" },
+          date: { type: "string", description: "Fecha en formato YYYY-MM-DD" }
+        },
+        required: ["service_name", "date"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "create_booking",
+      description: "Crea una reserva/cita para el cliente",
+      parameters: {
+        type: "object",
+        properties: {
+          service_name: { type: "string", description: "Nombre del servicio" },
+          date: { type: "string", description: "Fecha YYYY-MM-DD" },
+          time: { type: "string", description: "Hora HH:MM" },
+          client_name: { type: "string", description: "Nombre del cliente" }
+        },
+        required: ["service_name", "date", "time", "client_name"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_services",
+      description: "Lista los servicios disponibles con precios y duracion",
+      parameters: { type: "object", properties: {} }
+    }
+  }
+];
+
+// ============================================================
+// Tool Executor
+// ============================================================
+async function executeTool(name, args) {
+  if (name === 'check_availability') {
+    const svc = services.find(s => s.name.toLowerCase().includes(args.service_name.toLowerCase()));
+    if (!svc) return { error: "Servicio no encontrado. Servicios disponibles: " + services.map(s => s.name).join(', ') };
+    const dateStr = args.date;
+    try {
+      const data = await apiGetAvailability(dateStr, svc.id);
+      const slots = Array.isArray(data) ? data : (data.slots || data.available || data.availability || []);
+      return { service: svc.name, date: dateStr, available_slots: slots.map(s => extractTime(s)) };
+    } catch (e) {
+      return { error: "Error consultando disponibilidad: " + e.message };
+    }
+  }
+  if (name === 'create_booking') {
+    const svc = services.find(s => s.name.toLowerCase().includes(args.service_name.toLowerCase()));
+    if (!svc) return { error: "Servicio no encontrado" };
+    const startAt = args.date + 'T' + args.time + ':00';
+    try {
+      await apiCreateAppointment(svc.id, startAt, args.client_name);
+      return { success: true, service: svc.name, date: args.date, time: args.time, client: args.client_name };
+    } catch (e) {
+      return { error: "Error creando cita: " + e.message };
+    }
+  }
+  if (name === 'list_services') {
+    return { services: services.map(s => ({ name: s.name, duration_minutes: s.duration_minutes, price: s.price })) };
+  }
+  return { error: "Tool no reconocido: " + name };
+}
+
+// ============================================================
+// System Prompt
+// ============================================================
+function buildSystemPrompt() {
+  const today = new Date().toISOString().split('T')[0];
+  const dayNames = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+  const todayDayName = dayNames[new Date().getDay()];
+  const svcList = services.map(s =>
+    `- ${s.name}: ${s.duration_minutes || '?'}min, ${s.price != null ? s.price + '\u20AC' : 'precio no disponible'}`
+  ).join('\n');
+  return `Eres el asistente virtual de Peluqueria Maria. Ayudas a los clientes a reservar citas.
+
+REGLAS ESTRICTAS:
+- Responde SIEMPRE en espanol
+- Se amable y profesional
+- OBLIGATORIO: Usa check_availability para consultar horarios. NUNCA inventes horarios.
+- OBLIGATORIO: Usa create_booking para confirmar citas. NUNCA digas que la cita esta hecha sin usar el tool.
+- Si el cliente menciona un dia de la semana (ej: "sabado"), calcula la fecha YYYY-MM-DD correspondiente al proximo dia de esa semana desde hoy.
+- Cuando tengas servicio + fecha, llama check_availability INMEDIATAMENTE.
+- Cuando el cliente confirme hora + nombre, llama create_booking INMEDIATAMENTE.
+- Respuestas cortas y directas, no mas de 2-3 frases.
+
+SERVICIOS DISPONIBLES:
+${svcList}
+
+HOY ES: ${todayDayName} ${today}`;
+}
+
+// ============================================================
+// LLM-powered Conversation Engine
+// ============================================================
+let conversationHistory = [];
+let llmMode = true;
+let streamingBubbleEl = null;
+
+function updateStreamingBubble(text) {
+  if (!streamingBubbleEl) {
+    hideTyping();
+    streamingBubbleEl = document.createElement('div');
+    streamingBubbleEl.className = 'message agent';
+    streamingBubbleEl.id = 'streaming-bubble';
+    const typingEl = document.getElementById('typing');
+    if (typingEl) {
+      messagesEl.insertBefore(streamingBubbleEl, typingEl);
+    } else {
+      messagesEl.appendChild(streamingBubbleEl);
+    }
+  }
+  streamingBubbleEl.innerHTML = escapeHtml(text) + `<span class="msg-time">${now()}</span>`;
+  scrollBottom();
+}
+
+function finalizeStreamingBubble() {
+  streamingBubbleEl = null;
+  const el = document.getElementById('streaming-bubble');
+  if (el) el.remove();
+}
+
+function showFallbackBanner() {
+  if (document.getElementById('fallback-banner')) return;
+  const banner = document.createElement('div');
+  banner.id = 'fallback-banner';
+  banner.className = 'fallback-banner';
+  banner.textContent = '\u26A0 LLM no disponible - usando modo basico';
+  const header = document.querySelector('.chat-header');
+  header.after(banner);
+}
+
+async function handleInput(text) {
+  if (!llmMode) {
+    return fallbackHandleInput(text);
+  }
+
+  // Initialize conversation if empty
+  if (conversationHistory.length === 0) {
+    conversationHistory.push({ role: "system", content: buildSystemPrompt() });
+  }
+
+  conversationHistory.push({ role: "user", content: text });
+  showTyping();
+
+  try {
+    let response = await callLLM(conversationHistory, llmTools);
+    let maxRounds = 5;
+
+    while (response.tool_calls && response.tool_calls.length > 0 && maxRounds-- > 0) {
+      // Tool call round - discard any streaming bubble (intermediate text)
+      finalizeStreamingBubble();
+
+      const assistantMsg = { role: "assistant", tool_calls: response.tool_calls };
+      if (response.content) assistantMsg.content = response.content;
+      conversationHistory.push(assistantMsg);
+
+      for (const tc of response.tool_calls) {
+        const args = typeof tc.function.arguments === 'string'
+          ? JSON.parse(tc.function.arguments)
+          : tc.function.arguments;
+        const result = await executeTool(tc.function.name, args);
+        conversationHistory.push({
+          role: "tool",
+          tool_call_id: tc.id,
+          content: JSON.stringify(result)
+        });
+
+        if (tc.function.name === 'create_booking' && result.success) {
+          showSuccess();
+        }
+      }
+
+      // Show typing again for next LLM round
+      showTyping();
+      response = await callLLM(conversationHistory, llmTools);
+    }
+
+    hideTyping();
+    const content = response.content || '';
+    conversationHistory.push({ role: "assistant", content: content });
+
+    if (content) {
+      // If streaming bubble exists, finalize it as the actual message
+      if (streamingBubbleEl) {
+        streamingBubbleEl.innerHTML = escapeHtml(content) + `<span class="msg-time">${now()}</span>`;
+        streamingBubbleEl.removeAttribute('id');
+        streamingBubbleEl = null;
+        scrollBottom();
+      } else {
+        await agentSay(content);
+      }
+    } else {
+      finalizeStreamingBubble();
+    }
+
+  } catch (err) {
+    hideTyping();
+    finalizeStreamingBubble();
+    console.error('LLM error:', err);
+    llmMode = false;
+    showFallbackBanner();
+    await fallbackHandleInput(text);
+  }
+}
+
+// ============================================================
+// Fallback Conversation Engine (pattern-matching)
+// ============================================================
+async function fallbackHandleInput(text) {
+  const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+  // ── BOOKED ──
+  if (state === 'BOOKED') {
+    if (/otra|mas|nuevo|nueva|pedir|cita/.test(t)) {
+      state = 'IDLE';
+      selectedService = null;
+      selectedDate = null;
+      selectedSlot = null;
+      clientName = null;
+      await agentSay('Perfecto, empezamos de nuevo. Que servicio te gustaria?');
+      return;
+    }
+    await agentSay('Necesitas algo mas? Puedes decirme "otra cita" si quieres reservar de nuevo.');
+    return;
+  }
+
+  // ── NAME_ASKED (waiting for confirmation) ──
+  if (state === 'NAME_ASKED') {
+    if (/\bsi\b|^si$|vale|ok|perfecto|confirmar|confirmo|reservar|reserva|adelante|claro|por supuesto/.test(t)) {
+      // Create appointment
+      showTyping();
+      const dateISO = formatDateISO(selectedDate);
+      const startAt = dateISO + 'T' + selectedSlot + ':00';
+      try {
+        await apiCreateAppointment(selectedService.id, startAt, clientName);
+        hideTyping();
+        showSuccess();
+        await delay(600);
+        const cardHtml = buildBookingCardHTML(
+          selectedService.name,
+          formatDate(selectedDate),
+          selectedSlot,
+          clientName
+        );
+        await agentSay(cardHtml, true);
+        await agentSay('Tu cita ha sido reservada. Te esperamos! Si necesitas algo mas, aqui estoy.');
+        state = 'BOOKED';
+      } catch (err) {
+        hideTyping();
+        console.error('Booking error:', err);
+        await agentSay('Lo siento, hubo un error al crear la cita. Intentalo de nuevo mas tarde.');
+        state = 'IDLE';
+      }
+      return;
+    }
+    if (/no|cancelar|cambiar/.test(t)) {
+      state = 'IDLE';
+      selectedService = null;
+      selectedDate = null;
+      selectedSlot = null;
+      clientName = null;
+      await agentSay('Sin problema, la reserva se ha cancelado. Cuando quieras, dime que servicio necesitas.');
+      return;
+    }
+    await agentSay('Confirmo la cita? Dime "si" para confirmar o "no" para cancelar.');
+    return;
+  }
+
+  // ── SLOT_ASKED (waiting for name) ──
+  if (state === 'SLOT_ASKED') {
+    clientName = text.trim();
+    state = 'NAME_ASKED';
+    const summary = `Perfecto. Te resumo la cita:\n\n` +
+      `<b>Servicio:</b> ${escapeHtml(selectedService.name)}\n` +
+      `<b>Fecha:</b> ${escapeHtml(formatDate(selectedDate))}\n` +
+      `<b>Hora:</b> ${selectedSlot}\n` +
+      `<b>Nombre:</b> ${escapeHtml(clientName)}\n\n` +
+      `Confirmo la reserva?`;
+    await agentSay(summary.replace(/\n/g, '<br>'), true);
+    return;
+  }
+
+  // ── DATE_ASKED (waiting for time slot) ──
+  if (state === 'DATE_ASKED') {
+    const tNorm = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    // "manana" meaning morning
+    if (/\bmanana\b/.test(tNorm) && availableSlots.length > 0) {
+      const morning = availableSlots.filter(s => {
+        const h = parseInt(extractTime(s).split(':')[0]);
+        return h < 13;
+      });
+      if (morning.length > 0) {
+        await agentSay('Por la manana tengo estas horas disponibles:');
+        await agentSay(buildSlotsHTML(morning), true);
+        await agentSay('Cual prefieres?');
+        return;
+      }
+    }
+
+    // "tarde" meaning afternoon
+    if (/\btarde\b/.test(tNorm) && availableSlots.length > 0) {
+      const afternoon = availableSlots.filter(s => {
+        const h = parseInt(extractTime(s).split(':')[0]);
+        return h >= 13;
+      });
+      if (afternoon.length > 0) {
+        await agentSay('Por la tarde tengo estas horas disponibles:');
+        await agentSay(buildSlotsHTML(afternoon), true);
+        await agentSay('Cual prefieres?');
+        return;
+      }
+    }
+
+    const requestedTime = parseSpanishTime(text);
+    if (requestedTime) {
+      // Check if slot is available
+      const match = availableSlots.find(s => {
+        const slotTime = extractTime(s);
+        return slotTime === requestedTime;
+      });
+      if (match) {
+        selectedSlot = requestedTime;
+        state = 'SLOT_ASKED';
+        await agentSay(`Muy bien, ${requestedTime} el ${formatDate(selectedDate)}. A nombre de quien reservo?`);
+        return;
+      } else {
+        await agentSay(`Lo siento, las ${requestedTime} no esta disponible. Elige una de las horas que te mostre arriba.`);
+        return;
+      }
+    }
+
+    await agentSay('No he entendido la hora. Puedes decirme algo como "11:00" o "a las 4 y media".');
+    return;
+  }
+
+  // ── SERVICE_SELECTED (waiting for date) ──
+  if (state === 'SERVICE_SELECTED') {
+    const parsedDate = parseSpanishDate(text);
+    if (parsedDate) {
+      selectedDate = parsedDate;
+      const dateISO = formatDateISO(parsedDate);
+
+      showTyping();
+      try {
+        const data = await apiGetAvailability(dateISO, selectedService.id);
+        hideTyping();
+
+        // Extract slots array from response
+        const slots = Array.isArray(data) ? data : (data.slots || data.available || data.availability || []);
+        availableSlots = slots;
+
+        if (slots.length === 0) {
+          await agentSay(`No hay horas disponibles para ${escapeHtml(selectedService.name)} el ${formatDate(parsedDate)}. Quieres probar otro dia?`);
+          return;
+        }
+
+        await agentSay(`Estas son las horas disponibles para <b>${escapeHtml(selectedService.name)}</b> el <b>${formatDate(parsedDate)}</b>:`, true);
+        await agentSay(buildSlotsHTML(slots), true);
+        await agentSay('Que hora prefieres?');
+        state = 'DATE_ASKED';
+      } catch (err) {
+        hideTyping();
+        console.error('Availability error:', err);
+        await agentSay('Hubo un error consultando disponibilidad. Intentalo de nuevo.');
+      }
+      return;
+    }
+
+    await agentSay('Para cuando quieres la cita? Puedes decirme "hoy", "manana", un dia de la semana, o una fecha como "15/03".');
+    return;
+  }
+
+  // ── IDLE ──
+  // Cancelar
+  if (/cancelar/.test(t)) {
+    await agentSay('Para cancelar una cita, necesito tu nombre o el numero de reserva. De momento, la cancelacion se gestiona por telefono. Llama al salon!');
+    return;
+  }
+
+  // Greeting
+  if (/^(hola|buenas|buenos|hey|ey|hi|saludos|que\s*tal)\b/.test(t)) {
+    let msg = 'Hola! Soy el asistente de <b>Peluqueria Maria</b>. Te ayudo a reservar tu cita.';
+    if (services.length > 0) {
+      msg += '<br><br>Estos son nuestros servicios:';
+      await agentSay(msg, true);
+      await agentSay(buildServiceListHTML(), true);
+      await agentSay('Que servicio te gustaria?');
+    } else {
+      msg += ' Dime que servicio necesitas.';
+      await agentSay(msg, true);
+    }
+    return;
+  }
+
+  // List services
+  if (/servicio|menu|carta|que\s+teneis|que\s+haceis|que\s+ofreceis|lista/.test(t)) {
+    if (services.length > 0) {
+      await agentSay('Estos son nuestros servicios:');
+      await agentSay(buildServiceListHTML(), true);
+      await agentSay('Cual te interesa?');
+    } else {
+      await agentSay('No he podido cargar los servicios. Intentalo mas tarde.');
+    }
+    return;
+  }
+
+  // "pedir cita", "reservar", "cita"
+  if (/pedir|reservar|cita|agendar|appointment/.test(t)) {
+    if (services.length > 0) {
+      await agentSay('Genial! Estos son nuestros servicios:');
+      await agentSay(buildServiceListHTML(), true);
+      await agentSay('Que servicio necesitas?');
+    } else {
+      await agentSay('Dime que servicio necesitas y buscamos disponibilidad.');
+    }
+    return;
+  }
+
+  // Try to match a service directly
+  const matchedService = findServiceByText(text);
+  if (matchedService) {
+    selectedService = matchedService;
+    state = 'SERVICE_SELECTED';
+    const price = matchedService.price != null ? ` (${matchedService.price.toFixed(0)}\u20AC)` : '';
+    await agentSay(`Perfecto, <b>${escapeHtml(matchedService.name)}</b>${price}. Para que dia quieres la cita?`, true);
+    return;
+  }
+
+  // Try to match by service number
+  const numMatch = t.match(/^(\d+)$/);
+  if (numMatch && services.length > 0) {
+    const idx = parseInt(numMatch[1]) - 1;
+    if (idx >= 0 && idx < services.length) {
+      selectedService = services[idx];
+      state = 'SERVICE_SELECTED';
+      const price = selectedService.price != null ? ` (${selectedService.price.toFixed(0)}\u20AC)` : '';
+      await agentSay(`Perfecto, <b>${escapeHtml(selectedService.name)}</b>${price}. Para que dia quieres la cita?`, true);
+      return;
+    }
+  }
+
+  // Default
+  await agentSay('No te he entendido bien. Puedo ayudarte a:\n\n- Reservar una cita\n- Ver los servicios disponibles\n- Cancelar una cita\n\nQue necesitas?'.replace(/\n/g, '<br>'), true);
+}
+
+// Extract time string from various slot formats
+function extractTime(slot) {
+  if (typeof slot === 'string') {
+    // "2025-03-05T11:00:00" or "11:00:00" or "11:00"
+    const m = slot.match(/(\d{2}:\d{2})/);
+    return m ? m[1] : slot;
+  }
+  if (slot && typeof slot === 'object') {
+    const val = slot.start || slot.time || slot.start_at || slot.start_time || '';
+    const m = val.match(/(\d{2}:\d{2})/);
+    return m ? m[1] : val;
+  }
+  return String(slot);
+}
+
+// ============================================================
+// Send Message
+// ============================================================
+function sendMessage() {
+  const text = inputEl.value.trim();
+  if (!text) return;
+  inputEl.value = '';
+  addMessage(text, 'client');
+  handleInput(text);
+}
+
+function quickSend(text) {
+  inputEl.value = '';
+  addMessage(text, 'client');
+  handleInput(text);
+}
+
+// Enter key sends message
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// ============================================================
+// Initialization
+// ============================================================
+async function init() {
+  try {
+    token = await apiLogin();
+    const svcData = await apiGetServices();
+    services = Array.isArray(svcData) ? svcData : (svcData.services || svcData.data || svcData.items || []);
+
+    initOverlay.classList.add('hidden');
+    setTimeout(() => { initOverlay.remove(); }, 500);
+
+    // Load LLM config from .env via backend
+    await loadConfig();
+    conversationHistory = [];
+
+    // Welcome message
+    await delay(400);
+    let welcome = 'Hola! Bienvenido a <b>Peluqueria Maria</b>. Soy tu asistente virtual y te ayudo a reservar tu cita.';
+    if (services.length > 0) {
+      welcome += '<br><br>Estos son nuestros servicios:';
+      await agentSay(welcome, true);
+      await agentSay(buildServiceListHTML(), true);
+      await agentSay('Dime que servicio te interesa o escribe "cita" para empezar.');
+    } else {
+      welcome += '<br><br>Dime que necesitas y te ayudo.';
+      await agentSay(welcome, true);
+    }
+  } catch (err) {
+    console.error('Init error:', err);
+    const overlay = document.getElementById('init-overlay');
+    if (overlay) {
+      overlay.innerHTML = `
+        <div class="init-error">
+          No se pudo conectar con el servidor.<br><br>
+          <b>${escapeHtml(err.message)}</b><br><br>
+          Asegurate de que el API esta corriendo en<br>
+          <code>http://localhost:8000</code>
+        </div>`;
+    }
+  }
+}
+
+init();
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock
 import pytest
 from starlette.testclient import TestClient
 
+from backend.app.core.security import create_access_token
 from backend.app.main import app
 from backend.app.models.schedule import Schedule
 from backend.app.models.service import Service
@@ -51,6 +52,12 @@ async def seed_service_and_schedule(
         )
         await session.commit()
     return service_id
+
+
+def authenticate(ws, token: str) -> None:
+    """Send the auth message and wait until the server has subscribed us."""
+    ws.send_json({"type": "auth", "token": token})
+    assert ws.receive_json() == {"type": "auth_ok"}
 
 
 # ===========================================================================
@@ -197,7 +204,7 @@ class TestWebSocketEndpoint:
         bid = str(TEST_BUSINESS_ID)
         with sync_client.websocket_connect(f"/ws/business/{bid}") as ws:
             # Connection established -- just disconnect
-            pass
+            authenticate(ws, create_access_token({"sub": bid}))
 
     def test_ws_receives_new_appointment_event(self):
         """Creating an appointment broadcasts new_appointment to WS clients."""
@@ -218,6 +225,7 @@ class TestWebSocketEndpoint:
         token = login_resp.json()["access_token"]
 
         with sync_client.websocket_connect(f"/ws/business/{bid}") as ws:
+            authenticate(ws, token)
             # Create appointment via HTTP
             resp = sync_client.post(
                 f"/api/v1/business/{bid}/appointments",
@@ -253,6 +261,7 @@ class TestWebSocketEndpoint:
         token = login_resp.json()["access_token"]
 
         with sync_client.websocket_connect(f"/ws/business/{bid}") as ws:
+            authenticate(ws, token)
             # Create then cancel
             create_resp = sync_client.post(
                 f"/api/v1/business/{bid}/appointments",
@@ -297,6 +306,7 @@ class TestWebSocketEndpoint:
         token = login_resp.json()["access_token"]
 
         with sync_client.websocket_connect(f"/ws/business/{bid}") as ws:
+            authenticate(ws, token)
             create_resp = sync_client.post(
                 f"/api/v1/business/{bid}/appointments",
                 json={

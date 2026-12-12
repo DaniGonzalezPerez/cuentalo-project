@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import 'auth_provider.dart';
 import 'constants.dart';
 import '../providers/appointments_provider.dart';
 
@@ -74,11 +75,27 @@ class WsNotifier extends StateNotifier<WsConnectionState> {
     );
 
     state = WsConnectionState.connected;
-    _reconnectAttempt = 0;
+    _authenticate(_channel!);
     _startPing();
   }
 
+  /// The server closes the socket unless the first message carries the token.
+  Future<void> _authenticate(WebSocketChannel channel) async {
+    try {
+      final token = await _ref
+          .read(apiClientProvider)
+          .storage
+          .read(key: AppConstants.tokenKey);
+      channel.sink.add(jsonEncode({'type': 'auth', 'token': token}));
+    } catch (_) {
+      // Connection may have dropped; reconnect will handle it.
+    }
+  }
+
   void _onMessage(dynamic raw) {
+    // Any message means the server accepted us. Resetting here, not on
+    // connect, keeps the backoff growing while the token is rejected.
+    _reconnectAttempt = 0;
     try {
       final json = jsonDecode(raw as String) as Map<String, dynamic>;
       final event = json['event'] as String?;

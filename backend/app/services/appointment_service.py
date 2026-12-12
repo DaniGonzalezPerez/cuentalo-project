@@ -9,8 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.ws import manager
 from backend.app.models.appointment import Appointment
+from backend.app.models.client import Client
 from backend.app.models.service import Service
-from backend.app.services.export_service import export_all_appointments
 
 
 def _build_event_payload(appointment: Appointment) -> dict:
@@ -35,13 +35,21 @@ async def create_appointment(
     notes: str | None = None,
 ) -> Appointment:
     """Create a confirmed appointment, raising ValueError on overlap."""
-    # Load service to compute end_at
+    # Load service to compute end_at. Both ids come from the caller, so they
+    # must belong to this business.
     result = await db.execute(
-        select(Service).where(Service.id == service_id)
+        select(Service).where(
+            Service.id == service_id, Service.business_id == business_id
+        )
     )
     service = result.scalar_one_or_none()
     if service is None:
         raise ValueError("Service not found")
+
+    if client_id is not None:
+        client = await db.get(Client, client_id)
+        if client is None or client.business_id != business_id:
+            raise ValueError("Client not found")
 
     end_at = start_at + timedelta(minutes=service.duration_minutes)
 
@@ -78,12 +86,6 @@ async def create_appointment(
         str(business_id),
         {"type": "new_appointment", "payload": _build_event_payload(appointment)},
     )
-
-    # Auto-export to CSV/JSON
-    try:
-        await export_all_appointments(db)
-    except Exception:
-        pass  # export is best-effort, never block booking
 
     return appointment
 

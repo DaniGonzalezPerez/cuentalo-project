@@ -159,8 +159,7 @@ All traffic goes through nginx on port 80.
 | `http://localhost/` | Business dashboard (appointment timeline) |
 | `http://localhost/booking.html` | LLM chat demo (web booking) |
 | `http://localhost/api/v1/docs` | API docs (Swagger) |
-| `http://localhost/api/v1/export/appointments` | Export all appointments (JSON) |
-| `http://localhost/api/v1/export/appointments?fmt=csv` | Export all appointments (CSV) |
+| `http://localhost/api/v1/export/appointments` | Export your appointments (login required) |
 
 From another machine on the LAN, replace `localhost` with the server IP.
 
@@ -269,25 +268,27 @@ Access at `http://localhost/booking.html`
 A web chat interface that simulates a client booking through conversation. Uses the same LLM + tool calling as the Telegram bot but runs in the browser.
 
 Supports:
-- **Gemini** (default if `GEMINI_API_KEY` is set)
-- **OpenAI** (configurable in the settings panel)
-- **Ollama** (local, if running on your machine)
+- **GLM-4**, **OpenAI** or **Ollama**, chosen in the settings panel
+
+The backend never hands out its API keys: enter your own in the settings panel.
 
 ---
 
 ## Data Export
 
-Every appointment is auto-exported to CSV and JSON after creation.
+A logged-in business can download its own appointments. `$TOKEN` is the
+`access_token` returned by `/api/v1/auth/login`.
 
 ```bash
 # Download as JSON
-curl http://localhost/api/v1/export/appointments
+curl -H "Authorization: Bearer $TOKEN" http://localhost/api/v1/export/appointments
 
 # Download as CSV
-curl http://localhost/api/v1/export/appointments?fmt=csv -o appointments.csv
+curl -H "Authorization: Bearer $TOKEN" "http://localhost/api/v1/export/appointments?fmt=csv" -o appointments.csv
 ```
 
-Export files are also stored on disk inside the Docker volume at `/data/exports/`.
+The WebSocket at `/ws/business/{id}` requires the same token, sent as the first
+message: `{"type": "auth", "token": "..."}`.
 
 ---
 
@@ -328,9 +329,8 @@ curl -X POST http://localhost/api/v1/auth/login \
 | `DELETE` | `/business/{id}/closed-days/{date}` | Yes | Remove closed day |
 | `POST` | `/business/{id}/closed-days/{date}/notify` | Yes | Cancel + notify |
 | `GET` | `/business/{id}/availability?date=YYYY-MM-DD&service_id=UUID` | Yes | Available slots |
-| `GET` | `/export/appointments` | No | Export all (JSON/CSV) |
+| `GET` | `/export/appointments` | Yes | Export own appointments (JSON/CSV) |
 | `GET` | `/health` | No | Health check |
-| `GET` | `/config/llm` | No | LLM config for web demo |
 
 Full interactive docs: `http://localhost/api/v1/docs`
 

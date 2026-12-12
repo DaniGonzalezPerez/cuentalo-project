@@ -1077,17 +1077,8 @@ const PROVIDER_DEFAULTS = {
 let llmConfig = { provider: 'glm4', model: 'glm-4-flash', apiUrl: 'https://open.bigmodel.cn/api/paas/v4', apiKey: '' };
 
 async function loadConfig() {
-  // 1. Try to load from backend (reads .env server-side)
-  try {
-    const res = await fetch(API + '/config/llm');
-    if (res.ok) {
-      const server = await res.json();
-      if (server.api_key) {
-        llmConfig = { ...llmConfig, provider: server.provider, model: server.model, apiUrl: server.api_url, apiKey: server.api_key };
-      }
-    }
-  } catch (e) { /* backend config not available */ }
-  // 2. localStorage overrides (user can still customize via gear icon)
+  // The key is never served by the backend: each user sets their own
+  // through the gear icon, and it stays in this browser's localStorage.
   try {
     const saved = localStorage.getItem('cuadralo_llm_config');
     if (saved) {

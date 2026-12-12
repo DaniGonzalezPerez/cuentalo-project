@@ -1,12 +1,15 @@
 """Export endpoints -- download appointments as CSV or JSON."""
+
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import APIRouter, Depends, Query, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.database import get_db
-from backend.app.services.export_service import export_all_appointments
+from backend.app.core.deps import get_current_business
+from backend.app.models.business import Business
+from backend.app.services.export_service import get_export_rows, rows_to_csv
 
 router = APIRouter()
 
@@ -14,24 +17,21 @@ router = APIRouter()
 @router.get("/export/appointments")
 async def export_appointments(
     fmt: str = Query("json", regex="^(json|csv)$"),
+    business: Business = Depends(get_current_business),
     db: AsyncSession = Depends(get_db),
 ):
-    """Export all appointments as CSV or JSON file.
+    """Export the logged-in business's appointments as CSV or JSON.
 
     Query params:
       fmt=json (default) or fmt=csv
     """
-    csv_path, json_path = await export_all_appointments(db)
+    rows = await get_export_rows(db, business.id)
 
     if fmt == "csv":
-        return FileResponse(
-            str(csv_path),
+        return Response(
+            rows_to_csv(rows),
             media_type="text/csv",
-            filename="appointments.csv",
+            headers={"Content-Disposition": 'attachment; filename="appointments.csv"'},
         )
 
-    # Return JSON inline (viewable in browser)
-    import json
-
-    data = json.loads(json_path.read_text(encoding="utf-8"))
-    return JSONResponse(content=data)
+    return JSONResponse(content=rows)
